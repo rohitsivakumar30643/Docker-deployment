@@ -45,10 +45,10 @@ services:
     environment:
       EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9000/actuator/info
     depends_on:
-      - eureka-server
-      - user-service
-      - product-service
-      - order-service
+    - eureka-server
+    - profile-service
+    - job-service
+    - application-service
     restart: unless-stopped
     networks:
       - microservices-network
