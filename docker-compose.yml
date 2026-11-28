@@ -1,6 +1,9 @@
+
 name: microservices-deployment
 
 services:
+
+  # PostgreSQL Database
   postgresdb:
     image: postgres:16-alpine
     container_name: postgresdb
@@ -22,6 +25,7 @@ services:
     networks:
       - microservices-network
 
+  # Eureka Server
   eureka-server:
     image: rohitsivakumar/eureka-server:latest
     build:
@@ -34,25 +38,7 @@ services:
     networks:
       - microservices-network
 
-  api-gateway:
-    image: rohitsivakumar/api-gateway:latest
-    build:
-      context: ./APIGateway
-      dockerfile: Dockerfile
-    container_name: api-gateway
-    ports:
-      - "9000:7000"
-    environment:
-      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9000/actuator/info
-    depends_on:
-    - eureka-server
-    - profile-service
-    - job-service
-    - application-service
-    restart: unless-stopped
-    networks:
-      - microservices-network
-
+  # Profile Service
   profile-service:
     image: rohitsivakumar/profile-service:latest
     build:
@@ -62,6 +48,8 @@ services:
     ports:
       - "9001:7001"
     environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: profile-service
       EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9001/actuator/info
     depends_on:
       eureka-server:
@@ -72,6 +60,7 @@ services:
     networks:
       - microservices-network
 
+  # Job Service
   job-service:
     image: rohitsivakumar/job-service:latest
     build:
@@ -81,6 +70,8 @@ services:
     ports:
       - "9002:7002"
     environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: job-service
       EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9002/actuator/info
     depends_on:
       eureka-server:
@@ -91,6 +82,7 @@ services:
     networks:
       - microservices-network
 
+  # Application Service
   application-service:
     image: rohitsivakumar/application-service:latest
     build:
@@ -100,6 +92,8 @@ services:
     ports:
       - "9003:7003"
     environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: application-service
       EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9003/actuator/info
     depends_on:
       eureka-server:
@@ -110,9 +104,33 @@ services:
     networks:
       - microservices-network
 
+  # API Gateway
+  api-gateway:
+    image: rohitsivakumar/api-gateway:latest
+    build:
+      context: ./APIGateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "9000:7000"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      EUREKA_INSTANCE_STATUSPAGEURL: http://localhost:9000/actuator/info
+    depends_on:
+      - eureka-server
+      - profile-service
+      - job-service
+      - application-service
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+# Persistent Database Volume
 volumes:
   postgres_data:
 
+# Docker Network
 networks:
   microservices-network:
     driver: bridge
